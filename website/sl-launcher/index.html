@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SL Launcher — Your home. Your rules.</title>
+<meta name="description" content="SL Launcher is a neo-brutalist Android launcher with a floating app drawer, the SL voice assistant and a Dynamic Island-style live activity bar. No account, no ads, no tracking.">
+<meta name="theme-color" content="#090909">
+<meta property="og:title" content="SL Launcher — Your home. Your rules.">
+<meta property="og:description" content="A bold Android home screen with a floating app drawer, the SL assistant and a Dynamic Island.">
+<meta property="og:type" content="website">
+<link rel="preload" href="assets/space_grotesk.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+  @font-face {
+    font-family: "Space Grotesk";
+    src: url("assets/space_grotesk.ttf") format("truetype");
+    font-weight: 300 700;
+    font-display: swap;
+  }
+
+  /* SL design tokens (core/designsystem, DESIGN-SYSTEM.md) */
+  :root {
+    --bg: #090909;
+    --surface: #151515;
+    --surface-2: #252525;
+    --accent: #FFD400;
+    --on-accent: #090909;
+    --text: #F5F1E8;
+    --text-2: #A5A5A5;
+    --border: #383838;
+    --border-strong: #737373;
+    --paper: #F5F1E8;
+    --paper-surface: #EAE5D9;
+    --paper-surface-2: #DED8CA;
+    --paper-border: #C9C3B5;
+    --ink: #090909;
+    --ink-2: #4A4A4A;
+    --accent-ink: #7A6000;
+
+    --display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+    --body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px; --s9: 112px;
+    --radius: 3px;
+    --stroke: 2px;
+    --shadow: 4px 4px 0 var(--border);
+    --shadow-lg: 6px 6px 0 var(--border);
+
+    --fast: 120ms;
+    --medium: 220ms;
+    --ease: cubic-bezier(.2, 0, 0, 1);
+
+    --max: 1180px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 400 1rem/1.5 var(--body);
+    -webkit-font-smoothing: antialiased;
+  }
+  img, svg { display: block; max-width: 100%; }
+  a { color: inherit; }
+  h1, h2, h3 { font-family: var(--display); margin: 0; font-weight: 700; letter-spacing: -0.02em; }
+  p { margin: 0; }
+
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .paper :focus-visible { outline-color: var(--ink); }
+
+  .skip {
+    position: absolute; left: var(--s4); top: -100px; z-index: 100;
+    background: var(--accent); color: var(--on-accent); padding: var(--s3) var(--s4);
+    font: 700 .875rem/1 var(--display); text-transform: uppercase; letter-spacing: .06em; text-decoration: none;
+  }
+  .skip:focus { top: var(--s4); }
+
+  .wrap { width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 var(--s5); }
+  @media (min-width: 720px) { .wrap { padding: 0 var(--s6); } }
+
+  .label {
+    font: 700 .8125rem/1.2 var(--display);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+  }
+  .eyebrow { color: var(--accent); display: inline-flex; align-items: center; gap: var(--s2); }
+  .eyebrow::before { content: ""; width: 18px; height: var(--stroke); background: currentColor; }
+  .paper .eyebrow { color: var(--accent-ink); }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+    min-height: 52px; padding: 0 var(--s5);
+    border: var(--stroke) solid var(--accent);
+    border-radius: var(--radius);
+    font: 700 .875rem/1 var(--display); text-transform: uppercase; letter-spacing: .06em;
+    text-decoration: none; cursor: pointer;
+    transition: transform var(--fast) var(--ease), box-shadow var(--fast) var(--ease), background-color var(--fast) var(--ease);
+  }
+  .btn svg { width: 20px; height: 20px; flex: none; }
+  .btn-primary { background: var(--accent); color: var(--on-accent); box-shadow: 4px 4px 0 var(--text); }
+  .btn-primary:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--text); }
+  .btn-primary:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--text); }
+  .btn-secondary { background: transparent; color: var(--text); border-color: var(--border-strong); box-shadow: var(--shadow); }
+  .btn-secondary:hover { border-color: var(--text); }
+  .btn-secondary:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--border); }
+
+  /* ---------- Header ---------- */
+  .site-header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(9, 9, 9, .92);
+    border-bottom: var(--stroke) solid var(--border);
+    backdrop-filter: saturate(140%) blur(8px);
+  }
+  .site-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); min-height: 68px; }
+  .brand { display: inline-flex; align-items: center; gap: var(--s3); text-decoration: none; font: 700 1.0625rem/1 var(--display); }
+  .mark {
+    display: grid; place-items: center; width: 36px; height: 36px;
+    background: var(--accent); color: var(--on-accent);
+    border-radius: var(--radius); box-shadow: 3px 3px 0 var(--text);
+    font: 700 .9375rem/1 var(--display); letter-spacing: -.02em;
+  }
+  .nav { display: flex; align-items: center; gap: var(--s1); }
+  .nav a {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--s3);
+    color: var(--text-2); text-decoration: none;
+    font: 700 .8125rem/1 var(--display); text-transform: uppercase; letter-spacing: .08em;
+    transition: color var(--fast) var(--ease);
+  }
+  .nav a:hover { color: var(--text); }
+  .nav .nav-cta { color: var(--text); border: var(--stroke) solid var(--border-strong); border-radius: var(--radius); margin-left: var(--s2); }
+  .nav .nav-cta:hover { border-color: var(--accent); }
+  .nav .back { display: none; }
+  @media (max-width: 760px) {
+    .nav .section-link { display: none; }
+  }
+  @media (min-width: 761px) {
+    .nav .back { display: inline-flex; }
+  }
+
+  /* ---------- Hero ---------- */
+  .hero { position: relative; overflow: hidden; border-bottom: var(--stroke) solid var(--border); }
+  .hero::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      linear-gradient(var(--surface) 1px, transparent 1px),
+      linear-gradient(90deg, var(--surface) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse 80% 70% at 70% 40%, #000 30%, transparent 75%);
+  }
+  .hero .wrap {
+    position: relative;
+    display: grid; gap: var(--s7);
+    padding-top: var(--s8); padding-bottom: var(--s8);
+    align-items: center;
+  }
+  @media (min-width: 960px) {
+    .hero .wrap { grid-template-columns: 1.1fr .9fr; padding-top: var(--s9); padding-bottom: var(--s9); }
+  }
+  .hero h1 {
+    font-size: clamp(3rem, 8.5vw, 6.25rem);
+    line-height: .92;
+    letter-spacing: -0.04em;
+    margin-top: var(--s5);
+  }
+  .hero h1 .hl {
+    display: inline-block; background: var(--accent); color: var(--on-accent);
+    padding: 0 .12em; margin-left: -.04em; box-shadow: 6px 6px 0 var(--text);
+  }
+  .lede { margin-top: var(--s5); max-width: 34rem; font-size: 1.1875rem; line-height: 1.55; color: var(--text-2); }
+  .lede strong { color: var(--text); font-weight: 600; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: var(--s4); margin-top: var(--s6); }
+  .fineprint { margin-top: var(--s4); font-size: .875rem; color: var(--text-2); max-width: 34rem; }
+  .fineprint a { color: var(--text); text-underline-offset: 3px; }
+  .facts { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s6); padding: 0; list-style: none; }
+  .facts li {
+    border: var(--stroke) solid var(--border); border-radius: var(--radius);
+    padding: var(--s2) var(--s3); color: var(--text);
+  }
+
+  .hero-visual { position: relative; display: flex; justify-content: center; }
+  .hero-visual .tag {
+    position: absolute; z-index: 3;
+    background: var(--surface); border: var(--stroke) solid var(--border-strong); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: var(--s2) var(--s3);
+    font: 700 .75rem/1.2 var(--display); text-transform: uppercase; letter-spacing: .08em;
+  }
+  .hero-visual .tag b { color: var(--accent); }
+  .tag-1 { top: 2%; left: 0; }
+  .tag-2 { bottom: 18%; right: 0; }
+  @media (max-width: 520px) { .hero-visual .tag { display: none; } }
+
+  /* ---------- Phone mockups ---------- */
+  .phone {
+    --pw: 300px;
+    position: relative;
+    width: var(--pw); max-width: 100%;
+    aspect-ratio: 9 / 19.5;
+    background: #000;
+    border: 3px solid var(--border-strong);
+    border-radius: 34px;
+    padding: 9px;
+    box-shadow: 10px 10px 0 var(--border);
+    flex: none;
+  }
+  .screen {
+    position: relative; height: 100%; overflow: hidden;
+    border-radius: 26px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    display: flex; flex-direction: column;
+  }
+  /* wallpaper */
+  .wall {
+    background:
+      radial-gradient(circle at 18% 78%, rgba(255, 212, 0, .16) 0 18%, transparent 19%),
+      linear-gradient(135deg, transparent 0 58%, rgba(245, 241, 232, .05) 58% 64%, transparent 64%),
+      linear-gradient(160deg, #1b1b1b 0%, #0d0d0d 55%, #090909 100%);
+  }
+  .statusbar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 18px 0; font: 600 10px/1 var(--display); color: var(--text);
+  }
+  .statusbar .icons { display: flex; gap: 4px; align-items: center; }
+  .statusbar .icons i { display: block; width: 12px; height: 7px; border: 1.5px solid var(--text); border-radius: 1px; position: relative; }
+  .statusbar .icons i::after { content: ""; position: absolute; inset: 1px; right: 4px; background: var(--text); }
+  .statusbar .icons s { display: block; width: 9px; height: 7px; background: linear-gradient(to top right, var(--text) 50%, transparent 50%); }
+
+  .island {
+    margin: 8px auto 0;
+    display: flex; align-items: center; gap: 8px;
+    background: #000; border: 1.5px solid var(--border);
+    border-radius: 999px; padding: 5px 10px 5px 5px;
+    width: max-content; max-width: 88%;
+    font-size: 10px; line-height: 1.2;
+  }
+  .island .art { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; flex: none; }
+  .island .art svg { width: 12px; height: 12px; color: var(--on-accent); }
+  .island .meta b { display: block; font: 700 10px/1.2 var(--display); }
+  .island .meta span { color: var(--text-2); }
+  .bars { display: flex; align-items: flex-end; gap: 2px; height: 12px; margin-left: 4px; }
+  .bars span { width: 2px; background: var(--accent); border-radius: 1px; animation: eq 900ms var(--ease) infinite alternate; }
+  .bars span:nth-child(1) { height: 40%; animation-delay: -200ms; }
+  .bars span:nth-child(2) { height: 90%; animation-delay: -500ms; }
+  .bars span:nth-child(3) { height: 60%; animation-delay: -100ms; }
+  .bars span:nth-child(4) { height: 75%; animation-delay: -700ms; }
+  @keyframes eq { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+  .bars span { transform-origin: bottom; }
+
+  .clock { padding: 30px 20px 0; }
+  .clock .time { font: 700 64px/0.9 var(--display); letter-spacing: -.04em; }
+  .clock .date { margin-top: 8px; font: 700 11px/1.2 var(--display); text-transform: uppercase; letter-spacing: .1em; color: var(--text-2); }
+  .clock .chip { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 10px; color: var(--text-2); border: 1.5px solid var(--border); border-radius: 3px; padding: 4px 7px; background: rgba(9,9,9,.6); }
+  .clock .chip i { width: 6px; height: 6px; background: var(--accent); display: block; }
+
+  .grid {
+    margin-top: auto;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 8px;
+    padding: 0 14px 14px;
+  }
+  .app { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+  .app .ico {
+    width: 44px; height: 44px; border-radius: 4px;
+    background: var(--surface); border: 1.5px solid var(--border-strong);
+    box-shadow: 2px 2px 0 var(--border);
+    display: grid; place-items: center;
+  }
+  .app .ico svg { width: 22px; height: 22px; }
+  .app small { font-size: 9px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .ico.y { background: var(--accent); border-color: var(--accent); }
+  .ico.y svg { color: var(--on-accent); }
+  .ico.p { background: var(--paper); border-color: var(--paper); }
+  .ico.p svg { color: var(--ink); }
+
+  .dock {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin: 0 10px 14px; padding: 8px 10px;
+    background: rgba(21, 21, 21, .92);
+    border: 1.5px solid var(--border-strong); border-radius: 4px;
+    box-shadow: 3px 3px 0 var(--border);
+  }
+  .dock .ico { width: 40px; height: 40px; box-shadow: none; }
+  .sl-btn {
+    width: 46px; height: 46px; border-radius: 50%;
+    background: var(--accent); color: var(--on-accent);
+    display: grid; place-items: center; flex: none;
+    font: 700 14px/1 var(--display); letter-spacing: -.02em;
+    box-shadow: 3px 3px 0 var(--text);
+  }
+  .home-ind { width: 90px; height: 4px; border-radius: 2px; background: var(--text); opacity: .8; margin: 0 auto 8px; }
+
+  /* drawer screen */
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.6); }
+  .panel {
+    position: absolute; left: 10%; right: 10%; top: 14%; bottom: 12%;
+    background: var(--surface); border: 2px solid var(--border-strong); border-radius: 4px;
+    box-shadow: 6px 6px 0 var(--border);
+    padding: 10px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .handle { width: 36px; height: 4px; background: var(--border-strong); border-radius: 2px; margin: 0 auto; }
+  .search {
+    display: flex; align-items: center; gap: 6px;
+    border: 2px solid var(--accent); border-radius: 3px; padding: 7px 8px;
+    font-size: 10px; color: var(--text-2); background: var(--bg);
+  }
+  .search svg { width: 13px; height: 13px; color: var(--text); }
+  .search .mic { margin-left: auto; color: var(--accent); }
+  .chips { display: flex; gap: 5px; overflow: hidden; }
+  .chips span {
+    flex: none; padding: 5px 7px; border: 1.5px solid var(--border-strong); border-radius: 3px;
+    font: 700 8px/1 var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--text-2);
+  }
+  .chips span.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .panel .grid { margin-top: 0; padding: 0; gap: 12px 4px; }
+  .panel .app .ico { width: 38px; height: 38px; }
+  .panel .app .ico svg { width: 18px; height: 18px; }
+  .panel .sec { font: 700 8px/1 var(--display); text-transform: uppercase; letter-spacing: .1em; color: var(--text-2); }
+  .az { position: absolute; right: 3px; top: 30%; display: flex; flex-direction: column; gap: 3px; font: 700 6px/1 var(--display); color: var(--text-2); }
+  .az b { color: var(--accent); }
+
+  /* assistant screen */
+  .convo { padding: 16px 14px 0; display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
+  .bubble { max-width: 82%; padding: 9px 11px; border-radius: 4px; font-size: 11px; line-height: 1.35; }
+  .bubble.me { align-self: flex-end; background: var(--paper); color: var(--ink); box-shadow: 3px 3px 0 var(--border); }
+  .bubble.sl { align-self: flex-start; background: var(--surface); border: 1.5px solid var(--border-strong); box-shadow: 3px 3px 0 var(--border); }
+  .bubble.sl .who { display: block; font: 700 8px/1 var(--display); letter-spacing: .1em; color: var(--accent); margin-bottom: 4px; }
+  .timer-card {
+    align-self: flex-start; width: 82%;
+    border: 2px solid var(--accent); border-radius: 4px; padding: 10px 11px;
+    background: var(--bg);
+  }
+  .timer-card .t { font: 700 30px/1 var(--display); letter-spacing: -.03em; }
+  .timer-card .l { font: 700 8px/1 var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); margin-bottom: 6px; }
+  .timer-card .track { margin-top: 8px; height: 6px; background: var(--surface-2); border-radius: 1px; }
+  .timer-card .track i { display: block; height: 100%; width: 4%; background: var(--accent); }
+  .assist-bar {
+    margin: 14px 10px 12px; padding: 10px; display: flex; align-items: center; gap: 10px;
+    border: 1.5px solid var(--border-strong); border-radius: 4px; background: var(--surface);
+  }
+  .assist-bar .state { font: 700 9px/1 var(--display); letter-spacing: .1em; text-transform: uppercase; }
+  .assist-bar .state span { display: block; margin-top: 4px; font: 400 9px/1.2 var(--body); letter-spacing: 0; text-transform: none; color: var(--text-2); }
+  .level { display: flex; align-items: center; gap: 2px; margin-left: auto; height: 20px; }
+  .level span { width: 3px; background: var(--accent); border-radius: 1px; animation: eq 700ms var(--ease) infinite alternate; transform-origin: center; }
+  .level span:nth-child(odd) { animation-delay: -300ms; }
+  .level span:nth-child(1) { height: 30%; } .level span:nth-child(2) { height: 70%; } .level span:nth-child(3) { height: 100%; }
+  .level span:nth-child(4) { height: 55%; } .level span:nth-child(5) { height: 85%; } .level span:nth-child(6) { height: 40%; }
+
+  /* island expanded */
+  .island-x {
+    margin: 8px 8px 0; padding: 10px;
+    background: #000; border: 1.5px solid var(--border-strong); border-radius: 18px;
+    box-shadow: 0 6px 0 rgba(0,0,0,.4);
+  }
+  .island-x .row { display: flex; gap: 8px; align-items: center; }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--paper); color: var(--ink); display: grid; place-items: center; font: 700 11px/1 var(--display); flex: none; }
+  .island-x .meta b { font: 700 11px/1.2 var(--display); display: block; }
+  .island-x .meta span { font-size: 10px; color: var(--text-2); }
+  .island-x .src { margin-left: auto; font: 700 8px/1 var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); align-self: flex-start; }
+  .island-x .msg { margin-top: 8px; font-size: 11px; line-height: 1.35; }
+  .reply { display: flex; gap: 6px; margin-top: 10px; }
+  .reply .field { flex: 1; border: 2px solid var(--accent); border-radius: 3px; padding: 6px 8px; font-size: 10px; background: var(--bg); }
+  .reply .field::after { content: ""; display: inline-block; width: 1px; height: 11px; background: var(--accent); vertical-align: -2px; margin-left: 2px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .reply .send { width: 30px; border-radius: 3px; background: var(--accent); display: grid; place-items: center; }
+  .reply .send svg { width: 14px; height: 14px; color: var(--on-accent); }
+  .mini-list { margin-top: auto; padding: 0 12px 12px; display: grid; gap: 8px; }
+  .mini { display: flex; align-items: center; gap: 8px; padding: 8px; border: 1.5px solid var(--border); border-radius: 4px; background: rgba(21,21,21,.9); font-size: 10px; }
+  .mini .dot { width: 8px; height: 8px; background: var(--accent); flex: none; }
+  .mini .dot.w { background: var(--paper); }
+  .mini b { font: 700 10px/1.2 var(--display); }
+  .mini > span:last-child { color: var(--text-2); margin-left: auto; }
+  .pbar { height: 4px; background: var(--surface-2); margin-top: 4px; } .pbar i { display: block; height: 100%; width: 72%; background: var(--paper); }
+
+  /* ---------- Sections ---------- */
+  section { scroll-margin-top: 72px; }
+  .section { padding: var(--s8) 0; border-bottom: var(--stroke) solid var(--border); }
+  @media (min-width: 960px) { .section { padding: var(--s9) 0; } }
+  .section-head { max-width: 46rem; }
+  .section-head h2 { font-size: clamp(2.25rem, 5vw, 3.75rem); line-height: 1; letter-spacing: -.035em; margin-top: var(--s4); }
+  .section-head p { margin-top: var(--s4); font-size: 1.125rem; color: var(--text-2); }
+  .paper .section-head p { color: var(--ink-2); }
+
+  /* features */
+  .features { display: grid; gap: var(--s5); margin-top: var(--s7); }
+  @media (min-width: 680px) { .features { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1020px) { .features { grid-template-columns: repeat(3, 1fr); } }
+  .feature {
+    background: var(--surface); border: var(--stroke) solid var(--border-strong); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: var(--s5);
+    display: flex; flex-direction: column; gap: var(--s3);
+  }
+  .feature .fi { width: 48px; height: 48px; display: grid; place-items: center; border: var(--stroke) solid var(--border-strong); border-radius: var(--radius); background: var(--bg); }
+  .feature .fi svg { width: 24px; height: 24px; }
+  .feature.key .fi { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .feature h3 { font-size: 1.375rem; line-height: 1.15; margin-top: var(--s2); }
+  .feature p { color: var(--text-2); }
+  .feature .quote { margin-top: auto; padding-top: var(--s3); display: flex; flex-wrap: wrap; gap: var(--s2); }
+  .feature .quote span { font-size: .8125rem; border: 1.5px solid var(--border); border-radius: var(--radius); padding: 3px 8px; color: var(--text); }
+
+  /* screens */
+  .screens {
+    display: flex; gap: var(--s7); margin-top: var(--s7);
+    overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 4px var(--s5);
+    -webkit-overflow-scrolling: touch;
+  }
+  @media (min-width: 1020px) { .screens { justify-content: space-between; overflow: visible; } }
+  .shot { scroll-snap-align: center; display: flex; flex-direction: column; gap: var(--s5); flex: none; }
+  .shot .phone { --pw: 280px; }
+  .shot figcaption { max-width: 280px; }
+  .shot figcaption b { display: block; font: 700 1.125rem/1.2 var(--display); }
+  .shot figcaption span { display: block; margin-top: var(--s1); color: var(--text-2); font-size: .9375rem; }
+  figure { margin: 0; }
+
+  /* design system (paper section) */
+  .paper { background: var(--paper); color: var(--ink); border-bottom-color: var(--paper-border); }
+  .ds { display: grid; gap: var(--s5); margin-top: var(--s7); }
+  @media (min-width: 960px) { .ds { grid-template-columns: 1.15fr .85fr; } }
+  .card-p {
+    background: var(--paper-surface); border: var(--stroke) solid var(--ink); border-radius: var(--radius);
+    box-shadow: 6px 6px 0 var(--ink); padding: var(--s5);
+  }
+  .card-p h3 { font-size: 1.125rem; display: flex; justify-content: space-between; gap: var(--s3); align-items: baseline; }
+  .card-p h3 small { font: 400 .875rem/1.3 var(--body); color: var(--ink-2); letter-spacing: 0; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: var(--s3); margin-top: var(--s5); }
+  .sw { border: var(--stroke) solid var(--ink); border-radius: var(--radius); overflow: hidden; background: var(--paper); }
+  .sw i { display: block; height: 64px; border-bottom: var(--stroke) solid var(--ink); }
+  .sw div { padding: var(--s2) var(--s3); }
+  .sw b { display: block; font: 700 .8125rem/1.2 var(--display); }
+  .sw code { font: 500 .75rem/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--ink-2); }
+  .ds-stack { display: grid; gap: var(--s5); }
+  .type-sample .big { font: 700 clamp(3rem, 7vw, 4.5rem)/0.9 var(--display); letter-spacing: -.04em; margin-top: var(--s4); }
+  .type-sample .rows { margin-top: var(--s4); display: grid; gap: var(--s2); }
+  .type-sample .rows div { display: flex; justify-content: space-between; gap: var(--s3); border-top: 1.5px solid var(--paper-border); padding-top: var(--s2); font-size: .9375rem; }
+  .type-sample .rows code { font: 500 .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--ink-2); white-space: nowrap; }
+  .demo-row { display: flex; flex-wrap: wrap; gap: var(--s4); margin-top: var(--s5); align-items: center; }
+  .demo-btn {
+    min-height: 48px; padding: 0 var(--s5); border: var(--stroke) solid var(--ink); border-radius: var(--radius);
+    background: var(--accent); color: var(--on-accent); box-shadow: 4px 4px 0 var(--ink);
+    font: 700 .8125rem/1 var(--display); text-transform: uppercase; letter-spacing: .06em; cursor: pointer;
+    transition: transform var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+  }
+  .demo-btn:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ink); }
+  .demo-btn.ghost { background: transparent; }
+  .demo-note { font-size: .875rem; color: var(--ink-2); }
+  .rules { margin: var(--s4) 0 0; padding: 0; list-style: none; display: grid; gap: var(--s3); }
+  .rules li { display: grid; grid-template-columns: 28px 1fr; gap: var(--s3); align-items: start; font-size: .9375rem; }
+  .rules li b { font-family: var(--display); }
+  .rules .n { width: 28px; height: 28px; display: grid; place-items: center; background: var(--ink); color: var(--paper); border-radius: var(--radius); font: 700 .8125rem/1 var(--display); }
+  .ratio { font: 700 2.5rem/1 var(--display); letter-spacing: -.03em; margin-top: var(--s4); }
+  .ratio small { font: 400 .9375rem/1.4 var(--body); letter-spacing: 0; color: var(--ink-2); display: block; margin-top: var(--s2); }
+
+  /* build */
+  .build { display: grid; gap: var(--s5); margin-top: var(--s7); }
+  @media (min-width: 960px) { .build { grid-template-columns: repeat(12, 1fr); } }
+  .panel-d {
+    background: var(--surface); border: var(--stroke) solid var(--border-strong); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: var(--s5);
+  }
+  .panel-d h3 { font-size: 1.25rem; }
+  .panel-d p { color: var(--text-2); margin-top: var(--s3); }
+  @media (min-width: 960px) {
+    .b-stack { grid-column: span 5; } .b-arch { grid-column: span 7; }
+    .b-ci { grid-column: span 6; } .b-status { grid-column: span 6; }
+  }
+  .stack { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); padding: 0; list-style: none; }
+  .stack li { border: 1.5px solid var(--border-strong); border-radius: var(--radius); padding: 6px 10px; font: 700 .8125rem/1.2 var(--display); }
+  .stack li span { font: 400 .75rem/1 var(--body); color: var(--text-2); margin-left: 6px; }
+  .bignum { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s4); margin-top: var(--s5); }
+  .bignum div { border-top: var(--stroke) solid var(--border-strong); padding-top: var(--s3); }
+  .bignum b { display: block; font: 700 clamp(2rem, 4vw, 2.75rem)/1 var(--display); letter-spacing: -.03em; }
+  .bignum b.y { color: var(--accent); }
+  .bignum span { display: block; margin-top: var(--s2); font-size: .875rem; color: var(--text-2); }
+  .checks { list-style: none; padding: 0; margin: var(--s4) 0 0; display: grid; gap: var(--s3); }
+  .checks li { display: grid; grid-template-columns: 24px 1fr; gap: var(--s3); align-items: start; }
+  .checks svg { width: 22px; height: 22px; color: var(--accent); margin-top: 1px; }
+  .checks li.todo svg { color: var(--text-2); }
+  .checks li.todo { color: var(--text-2); }
+  .progress { margin-top: var(--s5); display: grid; gap: var(--s3); }
+  .progress .row { display: grid; grid-template-columns: 1fr auto; gap: var(--s2); font-size: .9375rem; }
+  .progress .row b { font-family: var(--display); }
+  .progress .track { grid-column: 1 / -1; height: 10px; background: var(--surface-2); border-radius: 1px; display: flex; overflow: hidden; }
+  .progress .track i { display: block; height: 100%; }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--s4); margin-top: var(--s3); font-size: .8125rem; color: var(--text-2); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 10px; height: 10px; display: block; }
+
+  /* final CTA */
+  .final { padding: var(--s8) 0; }
+  @media (min-width: 960px) { .final { padding: var(--s9) 0; } }
+  .final-box {
+    background: var(--accent); color: var(--on-accent);
+    border: var(--stroke) solid var(--accent); border-radius: var(--radius);
+    box-shadow: 8px 8px 0 var(--text);
+    padding: var(--s7) var(--s5);
+    display: grid; gap: var(--s5); align-items: center;
+  }
+  @media (min-width: 860px) { .final-box { grid-template-columns: 1fr auto; padding: var(--s7); } }
+  .final-box h2 { font-size: clamp(2.5rem, 6vw, 4.5rem); line-height: .95; letter-spacing: -.04em; }
+  .final-box p { margin-top: var(--s3); font-size: 1.0625rem; max-width: 34rem; }
+  .final-box .cta-row { margin-top: 0; }
+  .final-box .btn-primary { background: var(--ink); color: var(--accent); border-color: var(--ink); box-shadow: 4px 4px 0 var(--paper); }
+  .final-box .btn-primary:hover { box-shadow: 5px 5px 0 var(--paper); }
+  .final-box .btn-primary:active { box-shadow: 0 0 0 var(--paper); }
+  .final-box .btn-secondary { color: var(--ink); border-color: var(--ink); box-shadow: 4px 4px 0 rgba(9,9,9,.35); }
+  .final-box :focus-visible { outline-color: var(--ink); }
+
+  .site-footer { border-top: var(--stroke) solid var(--border); padding: var(--s6) 0; color: var(--text-2); font-size: .875rem; }
+  .site-footer .wrap { display: flex; flex-wrap: wrap; gap: var(--s4); justify-content: space-between; align-items: center; }
+  .site-footer a { color: var(--text); text-underline-offset: 3px; }
+  .site-footer nav { display: flex; flex-wrap: wrap; gap: var(--s4); }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Icon set: simple line icons drawn for this page (no icon library). -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5z"/><path d="M9 11h6M9 15h6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+    <symbol id="i-news" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="m3 7 9 6 9-6"/></symbol>
+    <symbol id="i-photo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/></symbol>
+    <symbol id="i-calc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8 7h8M8 12h1M12 12h0M15.5 12h0M8 16h1M12 16h0M15.5 16h0"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-drawer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/></symbol>
+    <symbol id="i-island" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="8" width="18" height="8" rx="4"/><circle cx="7.5" cy="12" r="1.5" fill="currentColor"/><path d="M12 12h5"/></symbol>
+    <symbol id="i-tools" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M4 12h16M4 18h7"/><path d="m16 4 2 2 3-3" /></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><rect x="13" y="4.5" width="4" height="5" rx="1"/><rect x="7" y="14.5" width="4" height="5" rx="1"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="1"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"><rect x="3" y="3" width="18" height="18" stroke-width="2"/><path d="m7.5 12 3 3 6-6"/></symbol>
+    <symbol id="i-pending" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"><rect x="3" y="3" width="18" height="18"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5M11 6l-6 6 6 6"/></symbol>
+  </defs>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="SL Launcher, back to top">
+      <span class="mark" aria-hidden="true">SL</span>
+      <span>SL Launcher</span>
+    </a>
+    <nav class="nav" aria-label="Page">
+      <!-- Point this at your portfolio's home or projects page. -->
+      <a class="back" href="/">&larr; Portfolio</a>
+      <a class="section-link" href="#features">Features</a>
+      <a class="section-link" href="#screens">Screens</a>
+      <a class="section-link" href="#design">Design</a>
+      <a class="section-link" href="#build">Build</a>
+      <a class="nav-cta" href="https://github.com/Sammyleumas/ES-EL-LAUNCHER-">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ===== Hero ===== -->
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <div class="wrap">
+      <div>
+        <span class="label eyebrow">Android launcher &middot; Case study</span>
+        <h1 id="hero-title">Your home.<br><span class="hl">Your rules.</span></h1>
+        <p class="lede">
+          SL Launcher turns an Android home screen into a fast, focused workspace with a bold
+          neo-brutalist look: a <strong>floating app drawer</strong>, the <strong>SL voice assistant</strong>
+          and a <strong>Dynamic Island</strong> for live activity.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/Sammyleumas/ES-EL-LAUNCHER-/releases/download/sl-launcher-latest/SL-Launcher-test.apk">
+            <svg aria-hidden="true"><use href="#i-download"/></svg>
+            Download test APK
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/Sammyleumas/ES-EL-LAUNCHER-">
+            <svg aria-hidden="true"><use href="#i-code"/></svg>
+            View source
+          </a>
+        </div>
+        <p class="fineprint">
+          Test build for Android 8.0 and later. It isn't on Google Play yet.
+          <a href="https://github.com/Sammyleumas/ES-EL-LAUNCHER-/releases/tag/sl-launcher-latest">Release notes</a>
+        </p>
+        <ul class="facts label" aria-label="Highlights">
+          <li>No account</li>
+          <li>No ads</li>
+          <li>No tracking</li>
+          <li>Runs on the phone</li>
+        </ul>
+      </div>
+
+      <div class="hero-visual">
+        <span class="tag tag-1" aria-hidden="true"><b>&#9679;</b> Dynamic Island</span>
+        <span class="tag tag-2" aria-hidden="true">Tap <b>SL</b> to talk</span>
+
+        <div class="phone" role="img" aria-label="SL Launcher home screen: a Dynamic Island showing music playing, a large clock reading 09:41, a grid of eight apps, a dock and the yellow SL assistant button.">
+          <div class="screen wall" aria-hidden="true">
+            <div class="statusbar"><span>09:41</span><span class="icons"><s></s><i></i></span></div>
+            <div class="island">
+              <span class="art"><svg><use href="#i-music"/></svg></span>
+              <span class="meta"><b>Night Drive</b><span>Local files</span></span>
+              <span class="bars"><span></span><span></span><span></span><span></span></span>
+            </div>
+            <div class="clock">
+              <div class="time">09:41</div>
+              <div class="date">Friday, 18 December</div>
+              <div class="chip"><i></i>Focus &middot; 18 min left</div>
+            </div>
+            <div class="grid">
+              <div class="app"><span class="ico"><svg><use href="#i-mail"/></svg></span><small>Mail</small></div>
+              <div class="app"><span class="ico"><svg><use href="#i-cal"/></svg></span><small>Calendar</small></div>
+              <div class="app"><span class="ico"><svg><use href="#i-map"/></svg></span><small>Maps</small></div>
+              <div class="app"><span class="ico p"><svg><use href="#i-note"/></svg></span><small>Notes</small></div>
+              <div class="app"><span class="ico"><svg><use href="#i-photo"/></svg></span><small>Photos</small></div>
+              <div class="app"><span class="ico"><svg><use href="#i-news"/></svg></span><small>News</small></div>
+              <div class="app"><span class="ico"><svg><use href="#i-clock"/></svg></span><small>Focus</small></div>
+              <div class="app"><span class="ico"><svg><use href="#i-gear"/></svg></span><small>Settings</small></div>
+            </div>
+            <div class="dock">
+              <span class="ico app"><svg><use href="#i-phone"/></svg></span>
+              <span class="ico app"><svg><use href="#i-chat"/></svg></span>
+              <span class="ico app"><svg><use href="#i-camera"/></svg></span>
+              <span class="ico app"><svg><use href="#i-globe"/></svg></span>
+              <span class="sl-btn">SL</span>
+            </div>
+            <div class="home-ind"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Features ===== -->
+  <section class="section" id="features" aria-labelledby="features-title">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="label eyebrow">What it does</span>
+        <h2 id="features-title">A home screen that does more, and asks for less.</h2>
+        <p>Everything you reach for many times a day is one swipe, one tap or one sentence away.</p>
+      </div>
+
+      <div class="features">
+        <article class="feature key">
+          <span class="fi" aria-hidden="true"><svg><use href="#i-drawer"/></svg></span>
+          <h3>Floating app drawer</h3>
+          <p>Swipe up for a drawer that floats over your wallpaper. Search instantly, browse by category, keep favourites close and hide apps you don't need to see.</p>
+          <div class="quote"><span>Social</span><span>Media</span><span>Tools</span><span>Games</span><span>Your own</span></div>
+        </article>
+        <article class="feature key">
+          <span class="fi" aria-hidden="true"><svg><use href="#i-mic"/></svg></span>
+          <h3>SL assistant</h3>
+          <p>Tap the yellow SL button and speak or type. It listens only when you tap it, and asks before making bigger changes.</p>
+          <div class="quote"><span>&ldquo;Open WhatsApp&rdquo;</span><span>&ldquo;Set a timer for ten minutes&rdquo;</span><span>&ldquo;Make my home screen minimal&rdquo;</span></div>
+        </article>
+        <article class="feature key">
+          <span class="fi" aria-hidden="true"><svg><use href="#i-island"/></svg></span>
+          <h3>Dynamic Island</h3>
+          <p>Music, calls, messages, timers, downloads and charging appear live at the top of your home screen. Reply to messages without leaving home.</p>
+        </article>
+        <article class="feature">
+          <span class="fi" aria-hidden="true"><svg><use href="#i-tools"/></svg></span>
+          <h3>Built in</h3>
+          <p>A news center, a music player for songs on your phone, notes, tasks with reminders, a focus and Pomodoro timer, countdowns and quick settings.</p>
+        </article>
+        <article class="feature">
+          <span class="fi" aria-hidden="true"><svg><use href="#i-sliders"/></svg></span>
+          <h3>Make it yours</h3>
+          <p>Grid and icon size, dock, widgets, folders, icon packs, dark or light themes, accent colours, and profiles for Work, Study or Gaming that switch with one tap.</p>
+        </article>
+        <article class="feature">
+          <span class="fi" aria-hidden="true"><svg><use href="#i-lock"/></svg></span>
+          <h3>Private by design</h3>
+          <p>No account, no ads, no tracking. Your layout, notes and settings stay on your phone, and permissions are asked only when you turn a feature on.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Screens ===== -->
+  <section class="section" id="screens" aria-labelledby="screens-title">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="label eyebrow">Screens</span>
+        <h2 id="screens-title">Three ways to get things done.</h2>
+        <p>Find an app, ask for something, or answer a message, without leaving the home screen.</p>
+      </div>
+
+      <div class="screens" tabindex="0" aria-label="App screens. Scroll sideways on small screens.">
+        <!-- Drawer -->
+        <figure class="shot">
+          <div class="phone" role="img" aria-label="The floating app drawer over a dimmed wallpaper, with a search field, category chips with Social selected, and a grid of apps.">
+            <div class="screen wall" aria-hidden="true">
+              <div class="statusbar"><span>09:42</span><span class="icons"><s></s><i></i></span></div>
+              <div class="scrim"></div>
+              <div class="panel">
+                <div class="handle"></div>
+                <div class="search"><svg><use href="#i-search"/></svg>Search apps, contacts, settings<svg class="mic"><use href="#i-mic"/></svg></div>
+                <div class="chips"><span>All</span><span class="on">Social</span><span>Media</span><span>Tools</span><span>Games</span></div>
+                <div class="sec">Favourites</div>
+                <div class="grid">
+                  <div class="app"><span class="ico y"><svg><use href="#i-chat"/></svg></span><small>Texts</small></div>
+                  <div class="app"><span class="ico"><svg><use href="#i-phone"/></svg></span><small>Phone</small></div>
+                  <div class="app"><span class="ico"><svg><use href="#i-mail"/></svg></span><small>Mail</small></div>
+                  <div class="app"><span class="ico"><svg><use href="#i-camera"/></svg></span><small>Camera</small></div>
+                </div>
+                <div class="sec">Social</div>
+                <div class="grid">
+                  <div class="app"><span class="ico"><svg><use href="#i-globe"/></svg></span><small>Browser</small></div>
+                  <div class="app"><span class="ico"><svg><use href="#i-photo"/></svg></span><small>Gallery</small></div>
+                  <div class="app"><span class="ico p"><svg><use href="#i-chat"/></svg></span><small>Chat</small></div>
+                  <div class="app"><span class="ico"><svg><use href="#i-news"/></svg></span><small>Feed</small></div>
+                  <div class="app"><span class="ico"><svg><use href="#i-music"/></svg></span><small>Radio</small></div>
+                  <div class="app"><span class="ico"><svg><use href="#i-map"/></svg></span><small>Places</small></div>
+                  <div class="app"><span class="ico"><svg><use href="#i-cal"/></svg></span><small>Events</small></div>
+                  <div class="app"><span class="ico"><svg><use href="#i-calc"/></svg></span><small>Split</small></div>
+                </div>
+              </div>
+              <div class="az"><span>A</span><span>C</span><b>F</b><span>M</span><span>P</span><span>S</span><span>Z</span></div>
+            </div>
+          </div>
+          <figcaption><b>Floating drawer</b><span>Search and categories in a panel that keeps your wallpaper in view.</span></figcaption>
+        </figure>
+
+        <!-- Assistant -->
+        <figure class="shot">
+          <div class="phone" role="img" aria-label="The SL assistant: the user asks to set a timer for ten minutes, SL confirms, and a timer card shows 9:58 remaining.">
+            <div class="screen" aria-hidden="true">
+              <div class="statusbar"><span>09:43</span><span class="icons"><s></s><i></i></span></div>
+              <div class="island">
+                <span class="art"><svg><use href="#i-clock"/></svg></span>
+                <span class="meta"><b>Timer</b><span>9:58 left</span></span>
+              </div>
+              <div class="convo">
+                <div class="bubble me">Set a timer for ten minutes</div>
+                <div class="bubble sl"><span class="who">SL</span>Done. Your timer is running, and I'll show it in the island.</div>
+                <div class="timer-card">
+                  <div class="l">Timer</div>
+                  <div class="t">09:58</div>
+                  <div class="track"><i></i></div>
+                </div>
+                <div class="bubble me">Now play my music</div>
+              </div>
+              <div class="assist-bar">
+                <span class="sl-btn">SL</span>
+                <div class="state">Listening<span>Speak, or tap to type</span></div>
+                <div class="level"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+              </div>
+            </div>
+          </div>
+          <figcaption><b>SL assistant</b><span>Speak or type. It opens apps, sets timers, plays music and changes your layout.</span></figcaption>
+        </figure>
+
+        <!-- Island -->
+        <figure class="shot">
+          <div class="phone" role="img" aria-label="The Dynamic Island expanded with a message from Ama asking about tonight, and a quick reply field. Below it, a download and charging status.">
+            <div class="screen wall" aria-hidden="true">
+              <div class="statusbar"><span>09:44</span><span class="icons"><s></s><i></i></span></div>
+              <div class="island-x">
+                <div class="row">
+                  <span class="avatar">A</span>
+                  <span class="meta"><b>Ama</b><span>Messages</span></span>
+                  <span class="src">now</span>
+                </div>
+                <p class="msg">Are we still on for 7 tonight?</p>
+                <div class="reply"><span class="field">Yes, see you there</span><span class="send"><svg><use href="#i-send"/></svg></span></div>
+              </div>
+              <div class="clock">
+                <div class="time">09:44</div>
+                <div class="date">Friday, 18 December</div>
+              </div>
+              <div class="mini-list">
+                <div class="mini"><span class="dot w"></span><div style="flex:1"><b>Download</b><div class="pbar"><i></i></div></div><span>72%</span></div>
+                <div class="mini"><span class="dot"></span><b>Charging</b><span>86% &middot; 20 min</span></div>
+              </div>
+            </div>
+          </div>
+          <figcaption><b>Dynamic Island</b><span>Live activity at the top of home. Reply without opening the app.</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Design system ===== -->
+  <section class="section paper" id="design" aria-labelledby="design-title">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="label eyebrow">Design system</span>
+        <h2 id="design-title">Neo-brutalist, and built to be read.</h2>
+        <p>Hard edges, solid block shadows and one loud yellow, all held in a token system so every screen stays consistent. Block shadows are a single rectangle draw, so they stay cheap on entry-level phones.</p>
+      </div>
+
+      <div class="ds">
+        <div class="card-p">
+          <h3>Colour tokens <small>Dark is the brand default; light is &ldquo;paper&rdquo;</small></h3>
+          <div class="swatches">
+            <div class="sw"><i style="background:#090909"></i><div><b>background</b><code>#090909</code></div></div>
+            <div class="sw"><i style="background:#151515"></i><div><b>surface</b><code>#151515</code></div></div>
+            <div class="sw"><i style="background:#FFD400"></i><div><b>accent</b><code>#FFD400</code></div></div>
+            <div class="sw"><i style="background:#F5F1E8"></i><div><b>paper</b><code>#F5F1E8</code></div></div>
+            <div class="sw"><i style="background:#737373"></i><div><b>borderStrong</b><code>#737373</code></div></div>
+            <div class="sw"><i style="background:#FF5A4E"></i><div><b>error</b><code>#FF5A4E</code></div></div>
+          </div>
+          <ul class="rules">
+            <li><span class="n">1</span><span><b>Yellow means active, important or SL.</b> The selected chip, the primary action and the assistant. Never every heading.</span></li>
+            <li><span class="n">2</span><span><b>No raw values in feature code.</b> Colour, type, spacing, shape and motion all come from <code>SLTheme</code>.</span></li>
+            <li><span class="n">3</span><span><b>Respect reduced motion.</b> Transitions are 120 or 220&nbsp;ms with no bounce, and instant when animations are off.</span></li>
+          </ul>
+        </div>
+
+        <div class="ds-stack">
+          <div class="card-p type-sample">
+            <h3>Type <small>Space Grotesk + system sans</small></h3>
+            <div class="big">09:41</div>
+            <div class="rows">
+              <div><span style="font:700 1.25rem/1.2 var(--display)">Headline</span><code>28 / 32 sp</code></div>
+              <div><span style="font:600 1rem/1.3 var(--display)">Title</span><code>18 / 24 sp</code></div>
+              <div><span>Body text for reading</span><code>16 / 24 sp</code></div>
+              <div><span class="label">Label</span><code>14 sp &middot; +6%</code></div>
+            </div>
+          </div>
+          <div class="card-p">
+            <h3>Contrast <small>WCAG 1.4.11</small></h3>
+            <p class="ratio">4.20 : 1<small>The brand border <code>#383838</code> measured only 1.70:1 on black, so controls get their own <code>borderStrong</code> outline.</small></p>
+            <div class="demo-row">
+              <button class="demo-btn" type="button">Primary</button>
+              <button class="demo-btn ghost" type="button">Secondary</button>
+              <span class="demo-note">Press one: the face lands on its shadow.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Build ===== -->
+  <section class="section" id="build" aria-labelledby="build-title">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="label eyebrow">How it's built</span>
+        <h2 id="build-title">Native Android, no backend.</h2>
+        <p>Every core feature runs on the phone, which keeps it private and makes it work offline. The work was planned in 21 phases, from discovery to release.</p>
+      </div>
+
+      <div class="build">
+        <div class="panel-d b-stack">
+          <h3>Stack</h3>
+          <ul class="stack">
+            <li>Kotlin</li>
+            <li>Jetpack Compose</li>
+            <li>Hilt <span>DI</span></li>
+            <li>Room <span>storage</span></li>
+            <li>Media3 <span>music</span></li>
+            <li>Coroutines</li>
+            <li>Kotlinx Serialization</li>
+            <li>GitHub Actions <span>CI</span></li>
+            <li>R8</li>
+          </ul>
+          <div class="bignum">
+            <div><b class="y">21</b><span>Planned phases</span></div>
+            <div><b>8.0+</b><span>Android versions</span></div>
+            <div><b>0</b><span>Data collected</span></div>
+          </div>
+        </div>
+
+        <div class="panel-d b-arch">
+          <h3>Decisions that shaped it</h3>
+          <ul class="checks">
+            <li><svg aria-hidden="true"><use href="#i-check"/></svg><span><strong>An on-device command parser.</strong> The assistant understands commands without sending your voice or text to a server.</span></li>
+            <li><svg aria-hidden="true"><use href="#i-check"/></svg><span><strong>The island reads notifications.</strong> Live activity comes from Android's notification listener, so it works with apps that already post media, call and message notifications.</span></li>
+            <li><svg aria-hidden="true"><use href="#i-check"/></svg><span><strong>A floating panel that adapts.</strong> The drawer sizes itself by window class, from narrow phones to tablets and split screen, and always leaves wallpaper in view.</span></li>
+            <li><svg aria-hidden="true"><use href="#i-check"/></svg><span><strong>Light on low-end phones.</strong> A low-performance mode, lazy lists, an icon cache and flat block shadows instead of blurred elevation.</span></li>
+          </ul>
+        </div>
+
+        <div class="panel-d b-ci">
+          <h3>Checked on every push</h3>
+          <ul class="checks">
+            <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Debug build</span></li>
+            <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Unit tests for the app and the design system</span></li>
+            <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Instrumented UI tests compile</span></li>
+            <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Android Lint</span></li>
+            <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Release build with R8, and a fresh test APK</span></li>
+          </ul>
+        </div>
+
+        <div class="panel-d b-status">
+          <h3>Where it stands</h3>
+          <p>The launcher is in testing. Most features are built and pass CI; the next step is a pass on real devices.</p>
+          <div class="progress">
+            <div class="row"><b>Phases</b><span>13 done &middot; 6 partial &middot; 1 blocked &middot; 1 not needed</span></div>
+            <div class="track" role="img" aria-label="Of 21 phases: 13 done, 6 partial, 1 blocked and 1 not needed yet.">
+              <i style="width:61.9%;background:var(--accent)"></i>
+              <i style="width:28.6%;background:var(--border-strong)"></i>
+              <i style="width:4.75%;background:#FF5A4E"></i>
+              <i style="width:4.75%;background:var(--surface-2)"></i>
+            </div>
+          </div>
+          <div class="legend" aria-hidden="true">
+            <span><i style="background:var(--accent)"></i>Done</span>
+            <span><i style="background:var(--border-strong)"></i>Partial</span>
+            <span><i style="background:#FF5A4E"></i>Blocked</span>
+            <span><i style="background:var(--surface-2);outline:1px solid var(--border-strong)"></i>Not needed yet</span>
+          </div>
+          <ul class="checks">
+            <li class="todo"><svg aria-hidden="true"><use href="#i-pending"/></svg><span>Device and TalkBack testing</span></li>
+            <li class="todo"><svg aria-hidden="true"><use href="#i-pending"/></svg><span>Google Play release</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Final CTA ===== -->
+  <section class="final" aria-labelledby="final-title">
+    <div class="wrap">
+      <div class="final-box">
+        <div>
+          <h2 id="final-title">Try it on your phone.</h2>
+          <p>Install the test build on any Android 8.0+ phone, then pick SL Launcher as your Home app. You can switch back anytime in Settings.</p>
+        </div>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/Sammyleumas/ES-EL-LAUNCHER-/releases/download/sl-launcher-latest/SL-Launcher-test.apk">
+            <svg aria-hidden="true"><use href="#i-download"/></svg>
+            Download APK
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/Sammyleumas/ES-EL-LAUNCHER-">
+            <svg aria-hidden="true"><use href="#i-code"/></svg>
+            Source
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <!-- Add your name here if you like, e.g. "Designed and built by …". -->
+    <p>SL Launcher &middot; A personal project. Space Grotesk is used under the <a href="assets/space-grotesk-OFL.txt">SIL Open Font License</a>.</p>
+    <nav aria-label="Footer">
+      <a href="/">Portfolio</a>
+      <a href="https://github.com/Sammyleumas/ES-EL-LAUNCHER-">GitHub</a>
+      <a href="https://github.com/Sammyleumas/ES-EL-LAUNCHER-/blob/ccr-6d920359-jg1086/docs/PRIVACY_POLICY.md">Privacy</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>
